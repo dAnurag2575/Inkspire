@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: inkspire-db
+    environment:
+      POSTGRES_DB: inkspire
+      POSTGRES_USER: ${DB_USERNAME:-inkspire}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-inkspire}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-inkspire} -d inkspire"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    container_name: inkspire-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/inkspire
+      DB_USERNAME: ${DB_USERNAME:-inkspire}
+      DB_PASSWORD: ${DB_PASSWORD:-inkspire}
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
